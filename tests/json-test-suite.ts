@@ -15,6 +15,15 @@ const skip = [
   'object_same_key_unclear_values'
 ]
 
+const expectOverflowWarning = new Set([
+  'number_-9223372036854775808',
+  'number_-9223372036854775809',
+  'number_10000000000000000999',
+  'number_1e-999',
+  'number_9223372036854775807',
+  'number_9223372036854775808'
+])
+
 function testReject(name: string, src: string) {
   if (skip.includes(name)) return test.skip(name, () => {})
 
@@ -35,12 +44,20 @@ function testSuccess(name: string, src: string) {
   test(name, () => {
     const doc = parseDocument(src)
     expect(doc.errors).toHaveLength(0)
-    expect(doc.warnings).toHaveLength(0)
+    if (expectOverflowWarning.has(name)) {
+      expect(doc.warnings).toMatchObject([{ code: 'NUMBER_OVERFLOW' }])
+    } else {
+      expect(doc.warnings).toHaveLength(0)
+    }
     const res = doc.toJS()
 
     const doc2 = parseDocument(doc.toString())
     expect(doc2.errors).toHaveLength(0)
-    expect(doc2.warnings).toHaveLength(0)
+    if (expectOverflowWarning.has(name)) {
+      expect(doc2.warnings.every(w => w.code === 'NUMBER_OVERFLOW')).toBe(true)
+    } else {
+      expect(doc2.warnings).toHaveLength(0)
+    }
     const res2 = doc2.toJS()
 
     expect(JSON.stringify(res2)).toBe(JSON.stringify(res))
