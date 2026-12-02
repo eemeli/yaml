@@ -663,6 +663,8 @@ not a NaN: -.NaN\n`)
 
   test('!!float exponent requires a sign in YAML 1.1', () => {
     expect(parse('3E0', { version: '1.1' })).toBe('3E0')
+    expect(parse('e+0', { version: '1.1' })).toBe('e+0')
+    expect(parse('.e+0', { version: '1.1' })).toBe('.e+0')
     expect(parse('3e+0', { version: '1.1' })).toBe(3)
     expect(parse('3e-0', { version: '1.1' })).toBe(3)
     expect(parse('3E0', { version: '1.2' })).toBe(3)
