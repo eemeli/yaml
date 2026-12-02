@@ -476,6 +476,124 @@ if (typeof global !== 'undefined') {
     })
   })
 
+  describe('NUMBER_OVERFLOW', () => {
+    let mock: ReturnType<typeof vi.spyOn>
+    beforeEach(() => {
+      mock = vi
+        .spyOn(global.process, 'emitWarning')
+        .mockImplementation(() => {})
+    })
+    afterEach(() => mock.mockRestore())
+
+    const expectWarning = (src: string, options?: YAML.ParseOptions) => {
+      const doc = YAML.parseDocument(src, options)
+      expect(doc.errors).toHaveLength(0)
+      expect(doc.warnings).toHaveLength(1)
+      expect(doc.warnings[0]).toMatchObject({ code: 'NUMBER_OVERFLOW' })
+    }
+
+    describe('float overflow', () => {
+      for (const src of ['61e9540', '-1e400', '1e309']) {
+        test(`${src} parses with a NUMBER_OVERFLOW warning`, () => {
+          expectWarning(src)
+        })
+
+        test(`${src} emits a process warning`, () => {
+          YAML.parse(src)
+          expect(mock).toHaveBeenCalledTimes(1)
+          expect(mock.mock.calls[0][0]).toMatchObject({
+            code: 'NUMBER_OVERFLOW'
+          })
+        })
+
+        test(`${src} is silent with logLevel: 'silent'`, () => {
+          YAML.parse(src, { logLevel: 'silent' })
+          expect(mock).toHaveBeenCalledTimes(0)
+        })
+
+        test(`${src} is silent with logLevel: 'error'`, () => {
+          YAML.parse(src, { logLevel: 'error' })
+          expect(mock).toHaveBeenCalledTimes(0)
+        })
+      }
+    })
+
+    describe('float underflow', () => {
+      for (const src of ['1e-400', '-5e-325'])
+        test(`${src} parses with a NUMBER_OVERFLOW warning`, () => {
+          expectWarning(src)
+        })
+    })
+
+    describe('non-overflow floats', () => {
+      for (const src of [
+        '0.0',
+        '-0.0',
+        '0e-400',
+        '0.0e400',
+        '.inf',
+        '+.inf',
+        '-.inf',
+        '.nan',
+        '1.5e10',
+        '1e-300'
+      ])
+        test(`${src} parses without warnings`, () => {
+          const doc = YAML.parseDocument(src)
+          expect(doc.warnings).toHaveLength(0)
+        })
+    })
+
+    describe('integer overflow', () => {
+      for (const src of [
+        '9007199254740993',
+        '-9007199254740993',
+        '0x1fffffffffffff0'
+      ])
+        test(`${src} parses with a NUMBER_OVERFLOW warning`, () => {
+          expectWarning(src)
+        })
+    })
+
+    describe('safe integers and bigint', () => {
+      for (const src of ['9007199254740991', '-9007199254740991'])
+        test(`${src} parses without warnings`, () => {
+          const doc = YAML.parseDocument(src)
+          expect(doc.warnings).toHaveLength(0)
+        })
+
+      test('intAsBigInt: true avoids the warning', () => {
+        const doc = YAML.parseDocument('9007199254740993', {
+          intAsBigInt: true
+        })
+        expect(doc.warnings).toHaveLength(0)
+        expect(doc.value).toMatchObject({ value: 9007199254740993n })
+      })
+    })
+
+    test('failsafe schema keeps overflow float as string', () => {
+      const doc = YAML.parseDocument('gitsha: 61e9540', { schema: 'failsafe' })
+      expect(doc.warnings).toHaveLength(0)
+      expect(doc.value).toMatchObject(_map({ gitsha: '61e9540' }))
+    })
+
+    describe('schema variants', () => {
+      test('YAML 1.1 warns for float overflow', () => {
+        const doc = YAML.parseDocument('1e309', { version: '1.1' })
+        expect(doc.errors).toHaveLength(0)
+        expect(doc.warnings).toHaveLength(1)
+        expect(doc.warnings[0]).toMatchObject({ code: 'NUMBER_OVERFLOW' })
+      })
+
+      test('JSON warns for float overflow', () => {
+        const doc = YAML.parseDocument('1e999', { schema: 'json' })
+        expect(doc.errors).toHaveLength(0)
+        expect(doc.warnings).toHaveLength(1)
+        expect(doc.warnings[0]).toMatchObject({ code: 'NUMBER_OVERFLOW' })
+      })
+    })
+  })
+
   describe('Invalid plain first characters', () => {
     for (const ch of [',', '%', '@', '`'])
       test(ch, () => {

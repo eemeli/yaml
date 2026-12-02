@@ -46,6 +46,39 @@ export function composeScalar(
     onError(tagToken ?? token, 'TAG_RESOLVE_FAILED', msg)
     scalar = new Scalar(value)
   }
+  if (typeof scalar.value === 'number') {
+    if (
+      tag.tag === 'tag:yaml.org,2002:int' &&
+      !Number.isSafeInteger(scalar.value)
+    )
+      onError(
+        tagToken ?? token,
+        'NUMBER_OVERFLOW',
+        `Integer value ${value} cannot be exactly represented as a JS Number; consider using intAsBigInt: true`,
+        true
+      )
+    else if (tag.tag === 'tag:yaml.org,2002:float') {
+      if (!/^[+-]?\.(?:inf|nan)$/i.test(value)) {
+        if (!Number.isFinite(scalar.value))
+          onError(
+            tagToken ?? token,
+            'NUMBER_OVERFLOW',
+            `Floating-point value ${value} overflows JS Number to ${scalar.value}`,
+            true
+          )
+        else if (scalar.value === 0) {
+          const mantissa = value.split(/[eE]/)[0]
+          if (/[1-9]/.test(mantissa))
+            onError(
+              tagToken ?? token,
+              'NUMBER_OVERFLOW',
+              `Floating-point value ${value} underflows JS Number to ${Object.is(scalar.value, -0) ? '-0' : '0'}`,
+              true
+            )
+        }
+      }
+    }
+  }
   scalar.range = range
   scalar.source = value
   if (type) scalar.type = type
