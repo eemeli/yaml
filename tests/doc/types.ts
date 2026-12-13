@@ -782,6 +782,37 @@ date (00:00:00Z): 2002-12-14\n`)
       const str2 = stringify(date, { version: '1.1' })
       expect(str2).toBe('2018-12-22T08:02:52\n')
     })
+
+    test('years below 100 (#751)', () => {
+      const src = `%YAML 1.1
+---
+year0: 0000-01-02
+year1: 0001-01-02
+year42: 0042-01-02
+year99: 0099-01-02
+year100: 0100-01-02
+leap0: 0000-02-29
+withTz: 0001-01-02 03:04:05.6 -05:00`
+
+      const doc = parseDocument<YAMLMap<Scalar, Scalar>>(src)
+      const js = doc.toJS() as Record<string, Date>
+      expect(js.year0.getUTCFullYear()).toBe(0)
+      expect(js.year1.getUTCFullYear()).toBe(1)
+      expect(js.year42.getUTCFullYear()).toBe(42)
+      expect(js.year99.getUTCFullYear()).toBe(99)
+      expect(js.year100.getUTCFullYear()).toBe(100)
+      expect(js.leap0.toISOString()).toBe('0000-02-29T00:00:00.000Z')
+      expect(js.withTz.toISOString()).toBe('0001-01-02T08:04:05.600Z')
+      expect(String(doc)).toBe(`%YAML 1.1
+---
+year0: 0000-01-02
+year1: 0001-01-02
+year42: 0042-01-02
+year99: 0099-01-02
+year100: 0100-01-02
+leap0: 0000-02-29
+withTz: 0001-01-02T08:04:05.600Z\n`)
+    })
   })
 
   describe('!!pairs', () => {

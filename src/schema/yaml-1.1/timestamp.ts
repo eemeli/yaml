@@ -98,15 +98,10 @@ export const timestamp: ScalarTag & { test: (value: string) => boolean } = {
       throw new Error('!!timestamp expects a date, starting with yyyy-mm-dd')
     const [, year, month, day, hour, minute, second] = match.map(Number)
     const millisec = match[7] ? Number((match[7] + '00').substr(1, 3)) : 0
-    let date = Date.UTC(
-      year,
-      month - 1,
-      day,
-      hour || 0,
-      minute || 0,
-      second || 0,
-      millisec
-    )
+    const base = new Date(0)
+    base.setUTCFullYear(year, month - 1, day)
+    base.setUTCHours(hour || 0, minute || 0, second || 0, millisec)
+    let date = base.getTime()
     const tz = match[8]
     if (tz && tz !== 'Z') {
       let d = parseSexagesimal(tz, false)
