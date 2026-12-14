@@ -775,6 +775,24 @@ no time zone (Z): 2001-12-15T02:59:43.100Z
 date (00:00:00Z): 2002-12-14\n`)
     })
 
+    test('timezone offsets with a zero hour keep their minutes', () => {
+      for (const iso of [
+        '2001-12-15T02:59:43+00:15',
+        '2001-12-15T02:59:43-00:15',
+        '2001-12-15T02:59:43+00:01',
+        '2001-12-15T02:59:43-00:29'
+      ]) {
+        const date = parse(iso, { version: '1.1' }) as Date
+        expect(date.toISOString()).toBe(new Date(iso).toISOString())
+      }
+
+      // offsets without a colon are still interpreted as whole hours
+      const offset = parse('2001-12-14 21:59:43.10 -5', {
+        version: '1.1'
+      }) as Date
+      expect(offset.toISOString()).toBe('2001-12-15T02:59:43.100Z')
+    })
+
     test('stringify', () => {
       const date = new Date('2018-12-22T08:02:52Z')
       const str = stringify(date) // stringified as !!str
