@@ -19,6 +19,11 @@ function includesToken(list: SourceToken[], type: SourceToken['type']) {
   return false
 }
 
+const logToken =
+  typeof process !== 'undefined' && process.env?.LOG_TOKENS
+    ? (token: string) => console.log('|', prettyToken(token))
+    : () => {}
+
 function findNonEmptyIndex(list: SourceToken[]) {
   for (let i = 0; i < list.length; ++i) {
     switch (list[i].type) {
@@ -194,7 +199,7 @@ export class Parser {
    */
   *next(source: string): Generator<Token, void> {
     this.source = source
-    if (env.LOG_TOKENS) console.log('|', prettyToken(source))
+    logToken(source)
 
     if (this.atScalar) {
       this.atScalar = false
