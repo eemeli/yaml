@@ -1642,3 +1642,13 @@ describe('flow collection padding', () => {
     expect(doc.toString({ flowCollectionPadding: false })).toBe('[1, 2]\n')
   })
 })
+
+test.each(['\uFEFF', '\uFEFF0', 'a\uFEFFb'])(
+  'quotes a string with a byte order mark: %j',
+  value => {
+    expect(YAML.parse(YAML.stringify(value))).toBe(value)
+    expect(YAML.parse(YAML.stringify({ [value]: [value] }))).toEqual({
+      [value]: [value]
+    })
+  }
+)
