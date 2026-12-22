@@ -76,3 +76,19 @@ test('trailing comments on ...', () => {
     '\n'
   ])
 })
+
+test.each(['\rfoo', '\u2028foo', '\u2029foo', '# a\u2028b'])(
+  'terminates and loses nothing on %j',
+  src => {
+    expect(
+      lex(src)
+        .join('')
+        .replace(/[\x02\x18\x1f]/g, '')
+    ).toBe(src)
+  }
+)
+
+test('many document start markers do not overflow the stack', () => {
+  const src = '---\n'.repeat(20000)
+  expect(lex(src).filter(token => token === '---')).toHaveLength(20000)
+})

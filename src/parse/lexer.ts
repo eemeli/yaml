@@ -37,7 +37,7 @@ const isNotAnchorChar = (ch: string) => !ch || invalidAnchorChars.has(ch)
 const blockScalarHeader = /([|>][^\s#]*)([ \t]*)((?:.|\r(?!\n))*)$/my
 const directiveLine = /(%(?:[^ \t\n\r]|[ \t](?![\n\r#]))*)([ \t]*)(#.*)?$/my
 const docMarker = /[-.]{3}(?=[ \n\r\t]|$)(?:([ \t]+)(#.*)?)?/y
-const emptyLineOrComment = /([ \t]*)(#.*)?$/my
+const emptyLineOrComment = /([ \t]*)(#[^\n\r]*)?(?=\r?\n|(?![\s\S]))/y
 const indicator =
   //  |anchor       |explicit tag |implicit tag                                 |block start           |block start in flow   |spaces
   /(?:(&[^\s,[\]{}]*|!<[^\s>]*>?|!(?:[0-9a-z-#;/?:@&=+$_.!~*'()]|%[0-9a-f]{2})*)|([-?:])(?=[ \n\r\t]|$)|([-?:])(?=[,[\]{}]|$))([ \t]*)/iy
@@ -170,9 +170,11 @@ class Lexer {
   }
 
   private lineStart(): 'stream' | 'document' {
-    docMarker.lastIndex = this.pos
-    const dmm = docMarker.exec(this.source)
-    if (dmm) {
+    // A loop rather than recursion, as there may be any number of `---` lines
+    while (true) {
+      docMarker.lastIndex = this.pos
+      const dmm = docMarker.exec(this.source)
+      if (!dmm) break
       const [line, spaces, comment] = dmm
       this.count(3)
       if (spaces) {
@@ -186,7 +188,7 @@ class Lexer {
       this.newline()
       this.indentValue = 0
       this.indentNext = 0
-      return line.startsWith('-') ? this.lineStart() : 'stream'
+      if (!line.startsWith('-')) return 'stream'
     }
 
     this.indentValue = this.spaces(false)
