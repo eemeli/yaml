@@ -170,9 +170,11 @@ class Lexer {
   }
 
   private lineStart(): 'stream' | 'document' {
-    docMarker.lastIndex = this.pos
-    const dmm = docMarker.exec(this.source)
-    if (dmm) {
+    // A loop rather than recursion, as there may be any number of `---` lines
+    while (true) {
+      docMarker.lastIndex = this.pos
+      const dmm = docMarker.exec(this.source)
+      if (!dmm) break
       const [line, spaces, comment] = dmm
       this.count(3)
       if (spaces) {
@@ -186,7 +188,7 @@ class Lexer {
       this.newline()
       this.indentValue = 0
       this.indentNext = 0
-      return line.startsWith('-') ? this.lineStart() : 'stream'
+      if (!line.startsWith('-')) return 'stream'
     }
 
     this.indentValue = this.spaces(false)

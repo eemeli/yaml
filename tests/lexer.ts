@@ -76,3 +76,8 @@ test('trailing comments on ...', () => {
     '\n'
   ])
 })
+
+test('many document start markers do not overflow the stack', () => {
+  const src = '---\n'.repeat(20000)
+  expect(lex(src).filter(token => token === '---')).toHaveLength(20000)
+})
