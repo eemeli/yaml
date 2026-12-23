@@ -547,35 +547,38 @@ export class Parser {
         return
     }
 
-    if (this.indent >= map.indent) {
-      const atMapIndent = !this.onKeyLine && this.indent === map.indent
-      const atNextItem =
-        atMapIndent &&
-        (it.sep || it.explicitKey) &&
-        this.type !== 'seq-item-ind'
+    const dedent = this.indent < map.indent
+    const atMapIndent = !this.onKeyLine && this.indent === map.indent
+    const atNextItem =
+      atMapIndent && (it.sep || it.explicitKey) && this.type !== 'seq-item-ind'
 
-      // For empty nodes, assign newline-separated not indented empty tokens to following node
-      let start: SourceToken[] = []
-      if (atNextItem && it.sep && !it.value) {
-        const nl: number[] = []
-        for (let i = 0; i < it.sep.length; ++i) {
-          const st = it.sep[i]
-          switch (st.type) {
-            case 'newline':
-              nl.push(i)
-              break
-            case 'space':
-              break
-            case 'comment':
-              if (st.indent > map.indent) nl.length = 0
-              break
-            default:
-              nl.length = 0
-          }
+    // After an empty value, leave blank lines for the next item, even
+    // when it belongs to an outer collection.
+    let start: SourceToken[] = []
+    if ((atNextItem || dedent) && it.sep && !it.value) {
+      const nl: number[] = []
+      for (let i = 0; i < it.sep.length; ++i) {
+        const st = it.sep[i]
+        switch (st.type) {
+          case 'newline':
+            nl.push(i)
+            break
+          case 'space':
+            break
+          case 'comment':
+            if (st.indent > this.indent) nl.length = 0
+            break
+          default:
+            nl.length = 0
         }
-        if (nl.length >= 2) start = it.sep.splice(nl[1])
       }
+      if (nl.length >= 2) start = it.sep.splice(dedent ? nl[0] + 1 : nl[1])
+    }
 
+    if (dedent) {
+      // pop() passes trailing whitespace and comments to the parent.
+      if (start.length > 0) map.items.push({ start })
+    } else {
       switch (this.type) {
         case 'anchor':
         case 'tag':

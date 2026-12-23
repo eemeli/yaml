@@ -693,6 +693,45 @@ describe('blank lines', () => {
     )
   })
 
+  describe('after a map ending in an empty value (#639)', () => {
+    test('in a map', () => {
+      const src = 'a:\n  b:\n\nc:'
+      const doc = YAML.parseDocument(src)
+      expect(doc.toString()).toBe(src + '\n')
+      expect(doc.getPair('c')!.key.spaceBefore).toBe(true)
+    })
+
+    test('in a sequence', () => {
+      const src = '- a:\n\n- b'
+      const doc = YAML.parseDocument(src)
+      expect(doc.toString()).toBe(src + '\n')
+      expect(doc.get(1)!.spaceBefore).toBe(true)
+    })
+
+    test('after a commented nested key', () => {
+      const src = source`
+        app-secrets:
+          ingress:
+            tlsCertificate:
+
+            # Keystore password
+            keystorePassword:
+
+          clients:
+            reportingServicePassword: example
+      `
+      const doc = YAML.parseDocument(src)
+      expect(doc.toString()).toBe(src)
+
+      const secrets = doc.get('app-secrets') as YAML.YAMLMap
+      const ingress = secrets.get('ingress') as YAML.YAMLMap
+      ingress.set('keystorePassword', 'example')
+      expect(doc.toString()).toBe(
+        src.replace('keystorePassword:', 'keystorePassword: example')
+      )
+    })
+  })
+
   test('between seq items with leading comments', () => {
     const src = source`
       #A
