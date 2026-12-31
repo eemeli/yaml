@@ -775,6 +775,16 @@ no time zone (Z): 2001-12-15T02:59:43.100Z
 date (00:00:00Z): 2002-12-14\n`)
     })
 
+    test('timezone offset with zero hours (#753)', () => {
+      expect(parse('2001-12-15T02:59:43+00:15', { version: '1.1' })).toBeInstanceOf(Date)
+      expect(
+        (parse('2001-12-15T02:59:43+00:15', { version: '1.1' }) as Date).toISOString()
+      ).toBe('2001-12-15T02:44:43.000Z')
+      expect(
+        (parse('2001-12-15T02:59:43-00:15', { version: '1.1' }) as Date).toISOString()
+      ).toBe('2001-12-15T03:14:43.000Z')
+    })
+
     test('stringify', () => {
       const date = new Date('2018-12-22T08:02:52Z')
       const str = stringify(date) // stringified as !!str

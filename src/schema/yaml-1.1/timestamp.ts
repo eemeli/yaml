@@ -110,7 +110,7 @@ export const timestamp: ScalarTag & { test: (value: string) => boolean } = {
     const tz = match[8]
     if (tz && tz !== 'Z') {
       let d = parseSexagesimal(tz, false)
-      if (Math.abs(d) < 30) d *= 60
+      if (!tz.includes(':') && Math.abs(d) < 30) d *= 60
       date -= 60000 * d
     }
     return new Date(date)
